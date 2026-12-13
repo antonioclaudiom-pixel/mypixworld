@@ -199,7 +199,10 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
+		const mpwVersao = fetch('versao.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
+		mpwVersao.then((v) => {
+		const extra = (v && v.pck) ? { 'mainPack': v.pck, 'fileSizes': Object.assign({}, GODOT_CONFIG['fileSizes'], { [v.pck]: v.tamanho }) } : {};
+		engine.startGame(Object.assign(extra, {
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
@@ -209,9 +212,10 @@ const engine = new Engine(GODOT_CONFIG);
 					statusProgress.removeAttribute('max');
 				}
 			},
-		}).then(() => {
+		})).then(() => {
 			setStatusMode('hidden');
 		}, displayFailureNotice);
+		});
 	}
 }());
 		</script>
