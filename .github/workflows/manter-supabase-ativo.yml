@@ -1,0 +1,24 @@
+name: Manter Supabase ativo
+
+# Faz uma consulta simples ao banco do MyPixWorld duas vezes por semana,
+# para o projeto gratuito do Supabase não ser pausado por inatividade.
+on:
+  schedule:
+    - cron: "17 12 * * 1,4"   # segunda e quinta, 09:17 (horário de Brasília)
+  workflow_dispatch:           # permite rodar manualmente pela aba Actions
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulta ao banco
+        env:
+          SUPABASE_URL: https://ixaxemsjzfkngweyhnjc.supabase.co
+          SUPABASE_KEY: sb_publishable_jUYxq_ng7gTwZiksBAXSzQ_8GRMDs-4  # chave pública (já usada pelo jogo)
+        run: |
+          code=$(curl -s -o resposta.txt -w "%{http_code}" \
+            "$SUPABASE_URL/rest/v1/pixels?select=*&limit=1" \
+            -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY")
+          echo "HTTP $code"
+          head -c 300 resposta.txt; echo
+          test "$code" = "200"
