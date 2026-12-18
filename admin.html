@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>MyPixWorld — Administração</title>
+<style>
+  :root { --creme:#fff6e3; --creme2:#ffe6b8; --marrom:#4a2e1f; --verde:#2e9e5b; --laranja:#e07b00; --rosa:#d6336c; --azul:#5aa9ff; --cinza:#8fa3b8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#0b1020; color:var(--marrom); }
+  header { background:#141c33; color:#fff; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:19px; }
+  main { max-width:900px; margin:0 auto; padding:16px; }
+  .caixa { background:var(--creme); border:3px solid var(--marrom); border-radius:16px; padding:16px; margin-bottom:16px; }
+  h2 { margin:0 0 10px; font-size:18px; }
+  label { display:block; font-weight:600; margin:10px 0 4px; }
+  input { width:100%; padding:10px 12px; border:2px solid var(--marrom); border-radius:10px; font-size:16px; background:#fff; color:var(--marrom); }
+  button { border:2px solid var(--marrom); border-radius:10px; padding:9px 14px; font-size:15px; font-weight:700; color:#fff; cursor:pointer; background:var(--azul); }
+  button:disabled { opacity:.5; cursor:default; }
+  .verde { background:var(--verde); } .laranja { background:var(--laranja); } .rosa { background:var(--rosa); } .cinza { background:var(--cinza); }
+  .linha { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  .card { background:var(--creme2); border-radius:12px; padding:10px 12px; }
+  .card b { display:block; font-size:20px; margin-top:4px; }
+  .item { background:var(--creme2); border-radius:12px; padding:12px; margin-top:10px; display:flex; gap:12px; flex-wrap:wrap; }
+  .item img { width:120px; height:90px; object-fit:contain; background:#fff; border-radius:8px; border:2px solid var(--marrom); }
+  .item .txt { flex:1; min-width:220px; line-height:1.45; }
+  .pix { font-family: ui-monospace, Menlo, Consolas, monospace; background:#fff; padding:6px 8px; border-radius:8px; border:1px solid #c9b48f; word-break:break-all; }
+  .msg { margin-top:10px; font-weight:600; }
+  .erro { color:var(--rosa); } .ok { color:var(--verde); }
+  .desc { width:80px; display:inline-block; }
+  small { color:#8a6a52; }
+  .vazio { color:#8a6a52; margin:6px 0 0; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header>
+  <h1>MyPixWorld — Administração das locações</h1>
+  <div id="quem" style="display:none" class="linha" >
+    <span id="nomeConta"></span>
+    <button class="cinza" onclick="atualizar()">Atualizar</button>
+    <button class="rosa" onclick="sair()">Sair</button>
+  </div>
+</header>
+<main>
+  <!-- Entrar / primeiro acesso -->
+  <section id="telaLogin" class="caixa" style="max-width:420px;margin:30px auto">
+    <h2 id="tituloLogin">Entrar</h2>
+    <label for="usuario">Login</label>
+    <input id="usuario" autocomplete="username" placeholder="ex.: ACmaster">
+    <label for="senha">Senha</label>
+    <input id="senha" type="password" autocomplete="current-password">
+    <div id="blocoConfirma" style="display:none">
+      <label for="senha2">Repita a senha</label>
+      <input id="senha2" type="password" autocomplete="new-password">
+      <small>Use uma senha nova, com 8 ou mais caracteres, que você não use em nenhum outro lugar.</small>
+    </div>
+    <div class="linha">
+      <button id="btnEntrar" class="verde" onclick="entrarOuCriar()">Entrar</button>
+      <button id="btnTrocar" class="cinza" onclick="trocarModo()">Primeiro acesso</button>
+    </div>
+    <div id="msgLogin" class="msg"></div>
+  </section>
+
+  <!-- Painel -->
+  <section id="telaPainel" style="display:none">
+    <div class="caixa">
+      <h2>Resumo</h2>
+      <div class="cards" id="resumo"></div>
+    </div>
+    <div class="caixa">
+      <h2>Pedidos de anúncio</h2>
+      <small>Desconto de 0% a 100% (100% = locação grátis). O desconto vale sobre o preço inteiro; o dono recebe 70% do que for cobrado.</small>
+      <div id="pedidos"></div>
+    </div>
+    <div class="caixa">
+      <h2>Resgates por PIX</h2>
+      <small>Faça o PIX no seu banco e depois toque em "Paguei". "Recusar" devolve o valor ao saldo do jogador.</small>
+      <div id="resgates"></div>
+    </div>
+    <div class="caixa">
+      <h2>Anúncios no ar e encerrados</h2>
+      <div id="anuncios"></div>
+    </div>
+    <div id="msgPainel" class="msg"></div>
+  </section>
+</main>
+<script>
+const URL_SB = "https://ixaxemsjzfkngweyhnjc.supabase.co";
+const CHAVE = "sb_publishable_jUYxq_ng7gTwZiksBAXSzQ_8GRMDs-4";
+const sb = supabase.createClient(URL_SB, CHAVE, { auth: { persistSession: true, storageKey: "mpw-admin" } });
+let criando = false;
+
+// Login sem e-mail: "ACmaster" vira um endereço interno que não recebe e-mails (domínio .test é reservado).
+function emailDe(login) {
+  login = login.trim();
+  if (login.includes("@")) return login.toLowerCase();
+  return login.toLowerCase().replace(/[^a-z0-9._-]/g, "") + "@admin.mypixworld.test";
+}
+const reais = c => "R$ " + (Number(c || 0) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const data = iso => iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "—";
+const esc = t => String(t ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+const logo = caminho => URL_SB + "/storage/v1/object/public/imagens/" + caminho;
+function msg(id, t, ok) { const e = document.getElementById(id); e.textContent = t; e.className = "msg " + (ok ? "ok" : "erro"); }
+
+function trocarModo() {
+  criando = !criando;
+  document.getElementById("tituloLogin").textContent = criando ? "Primeiro acesso" : "Entrar";
+  document.getElementById("blocoConfirma").style.display = criando ? "" : "none";
+  document.getElementById("btnEntrar").textContent = criando ? "Criar acesso" : "Entrar";
+  document.getElementById("btnTrocar").textContent = criando ? "Já tenho acesso" : "Primeiro acesso";
+  document.getElementById("senha").autocomplete = criando ? "new-password" : "current-password";
+  msg("msgLogin", "", true);
+}
+
+async function entrarOuCriar() {
+  const login = document.getElementById("usuario").value;
+  const senha = document.getElementById("senha").value;
+  if (login.trim().length < 3 || senha.length < 8) { msg("msgLogin", "Login com 3+ letras e senha com 8+ caracteres.", false); return; }
+  const email = emailDe(login);
+  if (criando) {
+    if (senha !== document.getElementById("senha2").value) { msg("msgLogin", "As senhas não são iguais.", false); return; }
+    const { data: d, error } = await sb.auth.signUp({ email, password: senha, options: { data: { admin_login: login.trim() } } });
+    if (error) { msg("msgLogin", "Não deu para criar: " + error.message, false); return; }
+    msg("msgLogin", "Acesso criado. Peça ao Claude para liberar a conta \"" + login.trim() + "\" como administradora; depois entre aqui.", true);
+    if (!d.session) return;
+  } else {
+    const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+    if (error) { msg("msgLogin", "Login ou senha errados" + (error.message.includes("confirm") ? " (conta ainda não liberada)" : "") + ".", false); return; }
+  }
+  document.getElementById("senha").value = "";
+  document.getElementById("senha2").value = "";
+  await abrirPainel();
+}
+
+async function sair() { await sb.auth.signOut(); location.reload(); }
+
+async function abrirPainel() {
+  const { data: s } = await sb.auth.getSession();
+  if (!s.session) return;
+  const { data: adm, error } = await sb.rpc("_sou_admin");
+  if (error || !adm) {
+    msg("msgLogin", "Você entrou, mas esta conta ainda não é administradora. Peça ao Claude para liberar.", false);
+    return;
+  }
+  document.getElementById("telaLogin").style.display = "none";
+  document.getElementById("telaPainel").style.display = "";
+  document.getElementById("quem").style.display = "";
+  const meta = s.session.user.user_metadata || {};
+  document.getElementById("nomeConta").textContent = meta.admin_login || s.session.user.email;
+  await atualizar();
+}
+
+async function atualizar() {
+  const [p, r, a] = await Promise.all([sb.rpc("painel_alugueis"), sb.rpc("resgates_pendentes"), sb.rpc("admin_anuncios")]);
+  if (p.error) { msg("msgPainel", "Erro: " + p.error.message, false); return; }
+  const d = p.data;
+  document.getElementById("resumo").innerHTML =
+    card("Anúncios no ar", d.ativos) + card("Receita do jogo", reais(d.receita_jogo)) +
+    card("Pago aos donos", reais(d.pago_donos)) + card("Contratado a liquidar", reais(d.a_receber)) +
+    card("Resgates a pagar", (r.data || []).length);
+  // Pedidos
+  const ped = d.pendentes || [];
+  document.getElementById("pedidos").innerHTML = ped.length ? ped.map(x => `
+    <div class="item">
+      <img src="${esc(logo(x.caminho))}" alt="logo">
+      <div class="txt">
+        <b>${esc(x.nome)}</b> <small>(pedido por ${esc(x.empresa)} em ${data(x.criado_em)})</small><br>
+        ${x.pixlots} PixLots (${x.com_dono} com dono) • ${x.dias} dias<br>
+        ${reais(x.preco_dia)} por dia • total <b id="tot${x.id}">${reais(x.total)}</b>
+        <div class="linha">
+          Desconto: <input class="desc" id="desc${x.id}" type="number" min="0" max="100" value="0" oninput="recalc(${x.id}, ${x.total})"> %
+          <button class="cinza" onclick="setDesc(${x.id}, ${x.total}, 50)">50%</button>
+          <button class="cinza" onclick="setDesc(${x.id}, ${x.total}, 100)">Grátis</button>
+        </div>
+        <div class="linha">
+          <button class="verde" onclick="decidir(${x.id}, true)">Aprovar</button>
+          <button class="rosa" onclick="decidir(${x.id}, false)">Recusar</button>
+        </div>
+      </div>
+    </div>`).join("") : `<p class="vazio">Nenhum pedido esperando aprovação.</p>`;
+  // Resgates
+  const rg = r.data || [];
+  document.getElementById("resgates").innerHTML = rg.length ? rg.map(x => `
+    <div class="item"><div class="txt">
+      <b>${esc(x.apelido)}</b> pediu <b>${reais(x.valor)}</b> em ${data(x.criado_em)}<br>
+      Chave PIX: <span class="pix" id="pix${x.id}">${esc(x.chave_pix)}</span>
+      <div class="linha">
+        <button onclick="copiar(${x.id})">Copiar chave</button>
+        <button class="verde" onclick="resgate(${x.id}, true)">Paguei</button>
+        <button class="rosa" onclick="resgate(${x.id}, false)">Recusar</button>
+      </div>
+    </div></div>`).join("") : `<p class="vazio">Nenhum resgate para pagar.</p>`;
+  // Anúncios
+  const an = a.data || [];
+  document.getElementById("anuncios").innerHTML = an.length ? an.map(x => `
+    <div class="item">
+      <img src="${esc(logo(x.caminho))}" alt="logo">
+      <div class="txt">
+        <b>${esc(x.nome)}</b> — ${x.status === "ativo" ? "no ar" : "encerrado"} <small>(${esc(x.empresa)})</small><br>
+        ${x.pixlots} PixLots • ${data(x.inicio)} a ${data(x.fim)} (UTC) • ${x.dias_pagos}/${x.dias} dias pagos<br>
+        Total ${reais(x.total)} • jogo ${reais(x.jogo)} • donos ${reais(x.donos)}
+      </div>
+    </div>`).join("") : `<p class="vazio">Nenhum anúncio ainda.</p>`;
+}
+const card = (t, v) => `<div class="card">${t}<b>${v}</b></div>`;
+function recalc(id, total) {
+  const d = Math.max(0, Math.min(100, parseInt(document.getElementById("desc" + id).value || "0", 10)));
+  document.getElementById("tot" + id).textContent = d >= 100 ? "Grátis" : reais(Math.round(total * (100 - d) / 100));
+}
+function setDesc(id, total, v) { document.getElementById("desc" + id).value = v; recalc(id, total); }
+
+async function decidir(id, ok) {
+  const d = Math.max(0, Math.min(100, parseInt(document.getElementById("desc" + id)?.value || "0", 10)));
+  let motivo = null;
+  if (!ok) { motivo = prompt("Motivo da recusa (opcional, o anunciante verá):") || null; }
+  else if (!confirm(d > 0 ? `Aprovar com ${d}% de desconto?` : "Aprovar este anúncio?")) return;
+  const { error } = await sb.rpc("aprovar_aluguel", { p_id: id, p_ok: ok, p_motivo: motivo, p_desconto: ok ? d : 0 });
+  if (error) msg("msgPainel", "Erro: " + error.message, false); else msg("msgPainel", ok ? "Anúncio aprovado: o logo já está no globo." : "Anúncio recusado.", true);
+  atualizar();
+}
+async function resgate(id, pago) {
+  let motivo = null;
+  if (pago) { if (!confirm("Você já fez o PIX deste resgate?")) return; }
+  else { motivo = prompt("Motivo (opcional, o jogador verá):") || null; }
+  const { error } = await sb.rpc("decidir_resgate", { p_id: id, p_pago: pago, p_motivo: motivo });
+  if (error) msg("msgPainel", "Erro: " + error.message, false); else msg("msgPainel", pago ? "Resgate marcado como pago." : "Resgate recusado; o valor voltou ao saldo do jogador.", true);
+  atualizar();
+}
+async function copiar(id) {
+  const t = document.getElementById("pix" + id).textContent;
+  try { await navigator.clipboard.writeText(t); msg("msgPainel", "Chave PIX copiada.", true); }
+  catch (e) { msg("msgPainel", "Copie a chave manualmente: " + t, false); }
+}
+document.getElementById("senha").addEventListener("keydown", e => { if (e.key === "Enter") entrarOuCriar(); });
+abrirPainel();
+</script>
+</body>
+</html>
