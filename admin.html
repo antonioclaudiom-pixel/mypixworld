@@ -81,7 +81,7 @@
       <div id="resgates"></div>
     </div>
     <div class="caixa">
-      <h2>Anúncios no ar e encerrados</h2>
+      <h2>Anúncios no ar, encerrados e cancelados</h2>
       <div id="anuncios"></div>
     </div>
     <div id="msgPainel" class="msg"></div>
@@ -199,7 +199,7 @@ async function atualizar() {
     <div class="item">
       <img src="${esc(logo(x.caminho))}" alt="logo">
       <div class="txt">
-        <b>${esc(x.nome)}</b> — ${x.status === "ativo" ? "no ar" : "encerrado"} <small>(${esc(x.empresa)})</small><br>
+        <b>${esc(x.nome)}</b> — ${x.status === "ativo" ? "no ar" : (x.status === "cancelado" ? "cancelado pelo anunciante em " + data(x.cancelado_em) : "encerrado")} <small>(${esc(x.empresa)})</small>${x.desconto ? ` <small>• desconto ${x.desconto}%</small>` : ""}<br>
         ${x.pixlots} PixLots • ${data(x.inicio)} a ${data(x.fim)} (UTC) • ${x.dias_pagos}/${x.dias} dias pagos<br>
         Total ${reais(x.total)} • jogo ${reais(x.jogo)} • donos ${reais(x.donos)}
       </div>
