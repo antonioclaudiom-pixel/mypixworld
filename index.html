@@ -1,7 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
-		<meta charset="utf-8"><link rel="manifest" href="manifest.json"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="MyPixWorld"><meta name="theme-color" content="#000000">
+		<meta charset="utf-8"><script>
+// Link de recuperar a senha: vai para uma página simples, com campos normais do celular (o teclado sempre abre).
+(function () {
+	var h = window.location.hash;
+	if (/[#&]type=recovery(&|$)/.test(h) || /[#&]error_code=otp_expired(&|$)/.test(h)) {
+		window.location.replace('nova-senha.html' + h);
+		window.mpwSaindo = true;
+	}
+}());
+</script><link rel="manifest" href="manifest.json"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="MyPixWorld"><meta name="theme-color" content="#000000">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>MyPixWorld</title>
 		<style>
@@ -111,7 +120,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.wasm":39514754,"jogo-4538179340.pck":28605352},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"jogo-4538179340.pck"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.wasm":39514754,"jogo-d048beae70.pck":28604696},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"jogo-d048beae70.pck"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -199,6 +208,7 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
+		if (!window.mpwSaindo) {
 		const mpwVersao = fetch('versao.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
 		mpwVersao.then((v) => {
 		const extra = (v && v.pck) ? { 'mainPack': v.pck, 'fileSizes': Object.assign({}, GODOT_CONFIG['fileSizes'], { [v.pck]: v.tamanho }) } : {};
@@ -216,6 +226,7 @@ const engine = new Engine(GODOT_CONFIG);
 			setStatusMode('hidden');
 		}, displayFailureNotice);
 		});
+		}
 	}
 }());
 		</script>
