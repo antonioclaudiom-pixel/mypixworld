@@ -1,7 +1,7 @@
 {
   "name": "MyPixWorld",
   "short_name": "MyPixWorld",
-  "description": "Compre pixels do mundo real.",
+  "description": "Seja dono do seu PixLot e conquiste o mundo em batalhas!",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
