@@ -1,0 +1,10 @@
+LUGARES DO MAPA (MyPixWorld)
+Os contornos, nomes e populações dos lugares foram montados a partir de:
+- geoBoundaries (William & Mary geoLab), https://www.geoboundaries.org - CC BY 4.0 / ODbL 1.0, conforme o país. Runfola, D. et al. (2020), PLOS ONE 15(4): e0231866.
+- OpenStreetMap, (c) colaboradores do OpenStreetMap, ODbL 1.0, https://www.openstreetmap.org/copyright (parte dos países do geoBoundaries).
+- GeoNames, https://www.geonames.org - CC BY 4.0 (população e nomes de cidades).
+- IBGE (população dos municípios do Brasil).
+- Natural Earth, domínio público (estados e territórios que faltavam).
+Alterações: contornos simplificados numa malha de 16384 x 8192 pontos; nível de divisão escolhido por país; preços calculados pela população.
+A tabela de lugares deste jogo está em dados/lugares.csv, sob a licença ODbL 1.0.
+Os limites são só para o jogo e não indicam posição sobre áreas disputadas.
