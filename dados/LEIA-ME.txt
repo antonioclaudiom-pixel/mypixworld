@@ -8,5 +8,3 @@ Os contornos, nomes e populações dos lugares foram montados a partir de:
 Alterações: contornos simplificados numa malha de 16384 x 8192 pontos; nível de divisão escolhido por país; preços calculados pela população.
 A tabela de lugares deste jogo está em dados/lugares.csv, sob a licença ODbL 1.0.
 Os limites são só para o jogo e não indicam posição sobre áreas disputadas.
-
-bases.csv: contorno simplificado de cada lugar para a batalha (cel;litoral;base), derivado de lugares.csv e do mapa, ODbL 1.0.
