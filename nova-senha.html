@@ -45,7 +45,7 @@
     <button id="b-email"></button>
   </form>
   <p id="msg" class="msg" role="status" aria-live="polite"></p>
-  <a class="voltar" href="./" id="voltar"></a>
+  <a class="voltar" href="teste/" id="voltar"></a>
 </main>
 <script>
 (function () {
@@ -114,7 +114,7 @@
         msg(t.ok, true);
         // Volta ao jogo já com a sessão aberta (o jogo lê e limpa o endereço).
         setTimeout(function () {
-          location.replace('./#access_token=' + encodeURIComponent(token) + '&refresh_token=' + encodeURIComponent(refresh) + '&expires_in=' + encodeURIComponent(expira) + '&type=magiclink');
+          location.replace('teste/#access_token=' + encodeURIComponent(token) + '&refresh_token=' + encodeURIComponent(refresh) + '&expires_in=' + encodeURIComponent(expira) + '&type=magiclink');
         }, 900);
         return;
       }
